@@ -16,8 +16,12 @@ MODEL = os.environ.get("LOCALIZATION_MODEL", "sonnet")
 TIMEOUT = 240
 MAX_BODY = 20_000_000  # lima gambar desain dalam base64
 MAX_ATTACH = 5
-# install.command mencatat lokasi Claude Code, karena PATH layanan latar belakang sangat terbatas.
-CLAUDE = os.environ.get("LOCALIZATION_CLAUDE") or shutil.which("claude") or os.path.expanduser("~/.local/bin/claude")
+WINDOWS = os.name == "nt"
+# Tanpa ini, setiap panggilan Claude Code memunculkan jendela konsol di Windows.
+NO_WINDOW = subprocess.CREATE_NO_WINDOW if WINDOWS else 0
+# Pemasang mencatat lokasi Claude Code, karena PATH layanan latar belakang bisa sangat terbatas.
+CLAUDE = (sys.argv[sys.argv.index("--claude") + 1] if "--claude" in sys.argv[:-1] else None) \
+    or os.environ.get("LOCALIZATION_CLAUDE") or shutil.which("claude") or os.path.expanduser("~/.local/bin/claude" + (".exe" if WINDOWS else ""))
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -113,9 +117,10 @@ def chat(session, message, selection, attachments, send):
         # Folder kerja harus tetap agar percakapan bisa dilanjutkan.
         process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=subprocess.DEVNULL, encoding="utf-8", env=claude_env(),
+                                   creationflags=NO_WINDOW,
                                    cwd=os.path.dirname(os.path.abspath(__file__)))
     except FileNotFoundError:
-        return send({"error": "Claude Code tidak ditemukan. Pasang Claude Code, lalu klik dua kali install.command lagi."})
+        return send({"error": "Claude Code tidak ditemukan. Pasang Claude Code, lalu jalankan lagi perintah pemasangan."})
     timer = threading.Timer(TIMEOUT, process.kill)
     timer.start()
     started = finished = False
@@ -123,8 +128,8 @@ def chat(session, message, selection, attachments, send):
         try:
             process.stdin.write(chat_input(message, selection, attachments))
             process.stdin.close()
-        except BrokenPipeError:
-            pass
+        except OSError:
+            pass  # Claude Code sudah berhenti; penyebabnya dibaca dari keluarannya
         for line in process.stdout:
             try:
                 event = json.loads(line)
@@ -170,9 +175,10 @@ def ask_claude(system_prompt, payload, count):
     ]
     try:
         run = subprocess.run(command, input=json.dumps(payload, ensure_ascii=False), capture_output=True, encoding="utf-8",
-                             timeout=TIMEOUT, env=claude_env(), cwd=tempfile.gettempdir())
+                             timeout=TIMEOUT, env=claude_env(), cwd=tempfile.gettempdir(),
+                             creationflags=NO_WINDOW)
     except FileNotFoundError:
-        raise RewriteError("Claude Code tidak ditemukan. Pasang Claude Code, lalu klik dua kali install.command lagi.")
+        raise RewriteError("Claude Code tidak ditemukan. Pasang Claude Code, lalu jalankan lagi perintah pemasangan.")
     except subprocess.TimeoutExpired:
         raise RewriteError("Claude Code terlalu lama merespons. Coba pilih lebih sedikit teks.")
     try:
@@ -226,6 +232,11 @@ def valid_chat(data):
         and (data.get("session") is None
              or isinstance(data["session"], str) and re.fullmatch(r"[0-9a-f-]{36}", data["session"]))
     )
+
+
+class Server(ThreadingHTTPServer):
+    # Di Windows, opsi ini membuat dua program bisa memakai port yang sama sekaligus.
+    allow_reuse_address = not WINDOWS
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -316,7 +327,7 @@ if __name__ == "__main__":
         serve_one()
         raise SystemExit
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+        server = Server(("127.0.0.1", PORT), Handler)
     except OSError:
         raise SystemExit(f"Port {PORT} sedang dipakai. Mungkin program penghubung sudah menyala.")
     print(f"Penghubung menyala di localhost:{PORT} (model: {MODEL}).")

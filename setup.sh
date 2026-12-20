@@ -14,7 +14,7 @@ gagal() { echo "GAGAL: $1" >&2; exit 1; }
 
 # Dibungkus fungsi agar unduhan yang terputus tidak menjalankan skrip setengah jadi.
 main() {
-  [[ "$(uname)" == Darwin ]] || gagal "Plugin ini hanya mendukung Mac."
+  [[ "$(uname)" == Darwin ]] || gagal "Skrip ini untuk Mac. Di Windows, pakai setup.ps1 (lihat README)."
   [[ "$DEST" == /* ]] || gagal "REWRITE_CHAT_DIR harus berupa alamat lengkap yang diawali /."
   local update=""
   if [[ -e "$DEST" ]]; then

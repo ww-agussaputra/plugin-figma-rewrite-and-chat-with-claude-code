@@ -72,7 +72,7 @@
 const SERVER = 'http://localhost:4747';
 const BATCH = 60;
 const MAX_MESSAGES = 200;
-const OFFLINE = 'Program penghubung tidak bisa dihubungi. Klik dua kali install.command sekali, lalu coba lagi.';
+const OFFLINE = 'Program penghubung tidak bisa dihubungi. Jalankan lagi perintah pemasangan, lalu coba lagi.';
 const $ = function (id) { return document.getElementById(id); };
 
 let settings = { tab: 'rewrite', instruction: '', duplicate: false, chat: { session: null, messages: [] } };
@@ -226,7 +226,7 @@ async function sendMessage(text) {
     if (!line.trim()) return;
     const event = JSON.parse(line);
     if (event.session && context.total && !event.context) {
-      throw new Error('Program penghubung belum mendukung konteks desain. Klik dua kali install.command, lalu kirim lagi.');
+      throw new Error('Program penghubung belum mendukung konteks desain. Jalankan lagi perintah pemasangan, lalu kirim lagi.');
     }
     if (event.session) chat.session = event.session;
     if (event.reset) { chat.session = null; unread = !!selected.total; }
@@ -333,7 +333,7 @@ window.onmessage = async function (event) {
     } catch (e) { finish(e.message, true); }
   } else if (msg.type === 'done') {
     let text = 'Selesai. ' + msg.changed + ' teks diganti.';
-    if (!job || !job.duplicate) text += ' Batalkan dengan Cmd+Z di kanvas.';
+    if (!job || !job.duplicate) text += ' Batalkan dengan ' + (/Mac/.test(navigator.platform) ? 'Cmd' : 'Ctrl') + '+Z di kanvas.';
     if (msg.failed.length) text += '\n' + msg.failed.length + ' teks tidak diganti:\n' +
       msg.failed.slice(0, 10).map(function (f) { return '• ' + f.text + ' (' + f.reason + ')'; }).join('\n');
     finish(text, msg.failed.length > 0);

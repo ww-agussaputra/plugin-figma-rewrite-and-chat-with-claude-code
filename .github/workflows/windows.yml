@@ -1,0 +1,90 @@
+name: Uji Windows
+on: push
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: powershell
+env:
+  REWRITE_CHAT_URL: https://codeload.github.com/${{ github.repository }}/zip/${{ github.sha }}
+
+jobs:
+  pemasangan:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siapkan Claude palsu
+        run: |
+          New-Item -ItemType Directory "$HOME\.local\bin" -Force | Out-Null
+          Add-Type -TypeDefinition (Get-Content tests\claude-palsu.cs -Raw) -ReferencedAssemblies System.Core `
+            -OutputAssembly "$HOME\.local\bin\claude.exe" -OutputType ConsoleApplication
+      - name: Belum login ditolak dengan petunjuk
+        run: |
+          New-Item "$HOME\.local\bin\belum-login" | Out-Null
+          $out = (Get-Content setup.ps1 -Raw | iex) *>&1 | Out-String
+          $out
+          if ($out -notmatch 'belum login' -or $out -notmatch 'GAGAL') { throw 'Petunjuk login tidak muncul' }
+          Remove-Item "$HOME\.local\bin\belum-login"
+          Remove-Item "$HOME\claude-rewrite-chat" -Recurse
+      - name: Pasang baru
+        run: |
+          $out = (Get-Content setup.ps1 -Raw | iex) *>&1 | Out-String
+          $out
+          if ($out -notmatch 'Terpasang\. ' -or $out -notmatch 'Satu langkah lagi' -or $out -match 'GAGAL') { throw 'Pemasangan gagal' }
+      - name: Rewrite dan chat
+        run: |
+          python tests\minta.py /rewrite 'UTUH \u2713'; if ($LASTEXITCODE) { exit 1 }
+          python tests\minta.py /chat UTUH; if ($LASTEXITCODE) { exit 1 }
+      - name: Perbarui saat penghubung menyala
+        run: |
+          New-Item "$HOME\claude-rewrite-chat\usang" | Out-Null
+          $out = (Get-Content setup.ps1 -Raw | iex) *>&1 | Out-String
+          $out
+          if ($out -notmatch 'Plugin diperbarui') { throw 'Pembaruan gagal' }
+          if (Test-Path "$HOME\claude-rewrite-chat\usang") { throw 'File lama tertinggal' }
+          $n = @(Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'").Count
+          if ($n -ne 1) { throw "Seharusnya satu penghubung, ada $n" }
+      - name: Menyala lagi lewat perintah autostart
+        run: |
+          Get-Process pythonw | Stop-Process -Force
+          Start-Sleep 1
+          $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').ClaudeRewriteChat
+          $run
+          (New-Object -ComObject WScript.Shell).Run($run) | Out-Null
+          Start-Sleep 3
+          python tests\minta.py /rewrite UTUH; if ($LASTEXITCODE) { exit 1 }
+      - name: Folder lain tidak ditimpa
+        run: |
+          New-Item -ItemType Directory C:\lain | Out-Null
+          Set-Content C:\lain\penting.txt x
+          $env:REWRITE_CHAT_DIR = 'C:\lain'
+          $out = (Get-Content setup.ps1 -Raw | iex) *>&1 | Out-String
+          $out
+          if ($out -notmatch 'bukan folder plugin' -or -not (Test-Path C:\lain\penting.txt)) { throw 'Folder lain tersentuh' }
+      - name: Lepas
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\claude-rewrite-chat\uninstall.ps1"
+          if (Get-Process pythonw -ErrorAction SilentlyContinue) { throw 'Penghubung masih menyala' }
+          if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').ClaudeRewriteChat) { throw 'Autostart tertinggal' }
+          if (Test-Path "$env:LOCALAPPDATA\claude-rewrite-chat\server.py") { throw 'server.py tertinggal' }
+
+  claude-asli:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang Claude Code asli
+        run: irm https://claude.ai/install.ps1 | iex
+      - name: Pemasang mengenali versi asli yang belum login
+        run: |
+          $out = powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 | Out-String
+          $out
+          if ($out -notmatch 'belum login') { throw 'Claude Code asli tidak dikenali' }
+      - name: Server bisa menjalankan Claude Code asli
+        run: |
+          $pythonw = Join-Path (Split-Path (Get-Command python).Source) 'pythonw.exe'
+          Start-Process $pythonw "penghubung\server.py --claude `"$HOME\.local\bin\claude.exe`""
+          Start-Sleep 3
+          python tests\minta.py /rewrite 'Not logged in'; if ($LASTEXITCODE) { exit 1 }
+          python tests\minta.py /chat 'Not logged in'; if ($LASTEXITCODE) { exit 1 }
