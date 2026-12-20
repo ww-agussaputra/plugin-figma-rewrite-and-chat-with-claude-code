@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 12px;
+    font: 12px/1.5 Inter, system-ui, sans-serif;
+    color: var(--figma-color-text, #222); background: var(--figma-color-bg, #fff); }
+  textarea { width: 100%; font: inherit; color: inherit; padding: 8px; resize: none;
+    background: var(--figma-color-bg, #fff); border: 1px solid var(--figma-color-border, #ccc); border-radius: 5px; }
+  button { font: inherit; color: inherit; cursor: pointer; padding: 6px 10px; border-radius: 5px;
+    border: 1px solid var(--figma-color-border, #ccc); background: transparent; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid var(--figma-color-border-selected, #0d99ff); outline-offset: 1px; }
+  .primary { background: var(--figma-color-bg-brand, #0d99ff); border-color: transparent;
+    color: var(--figma-color-text-onbrand, #fff); font-weight: 600; }
+  .muted { color: var(--figma-color-text-secondary, #666); }
+  .error { color: var(--figma-color-text-danger, #c00); }
+  .tabs { display: flex; gap: 4px; flex: none; }
+  .tabs button { border-color: transparent; }
+  .tabs button[aria-selected=true] { font-weight: 600; background: var(--figma-color-bg-secondary, #f0f0f0); }
+  #new { margin-left: auto; }
+  .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  #instruction { height: 180px; }
+  .check { display: flex; gap: 8px; align-items: center; }
+  .check input { margin: 0; }
+  #go { padding: 10px; }
+  #status { white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; }
+  #log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  #log > * { overflow-wrap: anywhere; user-select: text; cursor: text; }
+  .user { align-self: flex-end; max-width: 85%; padding: 8px 10px; border-radius: 10px; white-space: pre-wrap;
+    background: var(--figma-color-bg-secondary, #f0f0f0); }
+  .line { white-space: pre-wrap; min-height: 6px; }
+  .item { padding-left: 14px; text-indent: -10px; }
+  pre, code { font: 11px/1.5 ui-monospace, Menlo, monospace; background: var(--figma-color-bg-secondary, #f0f0f0); border-radius: 4px; }
+  code { padding: 1px 4px; }
+  pre { margin: 6px 0; padding: 8px; white-space: pre-wrap; }
+  a { color: var(--figma-color-text-brand, #007be5); }
+  #chat-form { display: flex; gap: 8px; align-items: flex-end; flex: none; }
+  #message { height: 60px; }
+  #context { flex: none; margin-bottom: -4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file { font-size: 11px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="tabs" role="tablist">
+    <button id="tab-rewrite" role="tab" aria-controls="panel-rewrite">Rewrite</button>
+    <button id="tab-chat" role="tab" aria-controls="panel-chat">Chat</button>
+    <button id="new" hidden>Chat baru</button>
+  </div>
+
+  <div id="panel-rewrite" class="panel" role="tabpanel" aria-labelledby="tab-rewrite">
+    <textarea id="instruction" maxlength="8000" aria-label="Permintaan rewrite" placeholder="Contoh: Ini halaman pembayaran gagal. Tulis ulang supaya menenangkan, tombol maksimal 2 kata."></textarea>
+    <label class="check"><input id="duplicate" type="checkbox"> Buat duplikat di samping aslinya</label>
+    <button id="go" class="primary" disabled>Tulis ulang</button>
+    <div id="status" class="muted" role="status"></div>
+  </div>
+
+  <div id="panel-chat" class="panel" role="tabpanel" aria-labelledby="tab-chat" hidden>
+    <div id="log" role="log" tabindex="0" aria-label="Percakapan"></div>
+    <div id="context" class="muted"></div>
+    <form id="chat-form">
+      <textarea id="message" maxlength="50000" aria-label="Pesan untuk Claude" placeholder="Tulis pesan untuk Claude…"></textarea>
+      <button id="send" class="primary">Kirim</button>
+    </form>
+  </div>
+
+<script>
+const SERVER = 'http://localhost:4747';
+const BATCH = 60;
+const MAX_MESSAGES = 200;
+const OFFLINE = 'Program penghubung tidak bisa dihubungi. Klik dua kali install.command sekali, lalu coba lagi.';
+const $ = function (id) { return document.getElementById(id); };
+
+let settings = { tab: 'rewrite', instruction: '', duplicate: false, chat: { session: null, messages: [] } };
+let selectionCount = 0, busy = false, job = null, abort = null;
+// Pilihan aktif di kanvas. unread: belum dibaca Claude sejak terakhir dipilih.
+let selected = { key: '', names: [], total: 0 }, unread = false, reading = null, requests = 0;
+
+function post(message) { parent.postMessage({ pluginMessage: message }, '*'); }
+function save() { post({ type: 'save', settings: settings }); }
+
+function call(path, body, signal) {
+  return fetch(SERVER + path, {
+    method: 'POST', signal: signal,
+    headers: { 'Content-Type': 'application/json', 'X-Figma-Localization': '1' },
+    body: JSON.stringify(body)
+  }).catch(function (e) { throw e.name === 'AbortError' ? e : new Error(OFFLINE); });
+}
+
+function showTab() {
+  ['rewrite', 'chat'].forEach(function (tab) {
+    $('tab-' + tab).setAttribute('aria-selected', String(settings.tab === tab));
+    $('panel-' + tab).hidden = settings.tab !== tab;
+  });
+  $('new').hidden = settings.tab !== 'chat';
+  $('log').scrollTop = $('log').scrollHeight;
+}
+['rewrite', 'chat'].forEach(function (tab) {
+  $('tab-' + tab).onclick = function () { settings.tab = tab; save(); showTab(); };
+});
+
+// ---- Rewrite ----
+function status(text, isError) {
+  $('status').textContent = text;
+  $('status').className = isError ? 'error' : 'muted';
+}
+function refresh() {
+  $('go').disabled = busy || !selectionCount;
+  $('go').textContent = busy ? 'Menulis ulang…'
+    : selectionCount ? 'Tulis ulang ' + selectionCount + ' pilihan' : 'Pilih teks atau frame dulu';
+}
+function finish(text, isError) { busy = false; job = null; refresh(); status(text, isError); }
+
+$('instruction').onchange = function () { settings.instruction = $('instruction').value; save(); };
+$('duplicate').onchange = function () { settings.duplicate = $('duplicate').checked; save(); };
+
+// Kirim teks per kelompok ke penghubung; urutan hasil sama dengan urutan masukan.
+async function ask(items, prompt) {
+  const results = [];
+  for (let i = 0; i < items.length; i += BATCH) {
+    const batch = items.slice(i, i + BATCH);
+    status('Menulis ulang teks ' + (i + 1) + '–' + (i + batch.length) + ' dari ' + items.length + '…');
+    const response = await call('/rewrite', {
+      prompt: prompt,
+      items: batch.map(function (t) { return { layer: t.layer, text: t.text }; })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Permintaan gagal.');
+    results.push.apply(results, data.results);
+  }
+  return results;
+}
+
+$('go').onclick = function () {
+  const prompt = $('instruction').value.trim();
+  if (!prompt) return status('Tulis permintaannya dulu.', true);
+  job = { prompt: prompt, duplicate: $('duplicate').checked };
+  busy = true; refresh(); status('Membaca teks…');
+  post({ type: 'collect' });
+};
+
+// ---- Chat ----
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+
+// Format ringan (tebal, kode, judul, daftar) tanpa innerHTML, jadi isi jawaban tidak bisa menyisipkan HTML.
+function inline(node, text) {
+  text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/).forEach(function (part) {
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+    if (link) {
+      const a = el('a', link[1]);
+      a.href = link[2]; a.target = '_blank'; a.rel = 'noreferrer'; a.title = link[2];
+      node.append(a);
+    } else if (/^\*\*[^*]+\*\*$/.test(part)) node.append(inline(el('strong'), part.slice(2, -2)));
+    else if (/^`[^`]+`$/.test(part)) node.append(el('code', part.slice(1, -1)));
+    else node.append(part);
+  });
+  return node;
+}
+function render(node, text) {
+  node.textContent = '';
+  text.split(/^```.*$/m).forEach(function (block, i) {
+    if (i % 2) return node.append(el('pre', block.replace(/^\n|\n$/g, '')));
+    block.split('\n').forEach(function (line) {
+      const heading = line.match(/^#{1,6}\s+(.*)/), item = line.match(/^\s*[-*]\s+(.*)/);
+      if (heading) node.append(inline(el('div', '', 'line'), '**' + heading[1].replace(/\*\*/g, '') + '**'));
+      else if (item) node.append(inline(el('div', '', 'line item'), '•  ' + item[1]));
+      else node.append(inline(el('div', '', 'line'), line));
+    });
+  });
+}
+
+function renderChat() {
+  const log = $('log');
+  log.textContent = '';
+  if (!settings.chat.messages.length) log.append(el('div', 'Mulai percakapan dengan Claude di sini.', 'muted'));
+  settings.chat.messages.forEach(function (m) {
+    const node = el('div', '', m.role);
+    if (m.role === 'claude') render(node, m.text); else node.textContent = m.text;
+    if (m.attached) node.prepend(el('div', '📎 ' + m.attached.join(', '), 'muted file'));
+    log.append(node);
+  });
+  log.scrollTop = log.scrollHeight;
+}
+function chatBusy(on) {
+  $('send').textContent = on ? 'Stop' : 'Kirim';
+  $('new').disabled = on;
+}
+function refreshContext() {
+  const more = selected.total - selected.names.length;
+  $('context').textContent = !selected.total ? 'Tanpa konteks desain'
+    : '📎 ' + selected.names.join(', ') + (more > 0 ? ' +' + more : '') + (unread ? '' : ' (sudah dibaca)');
+  $('context').title = $('context').textContent;
+}
+
+// Minta code.js membaca pilihan aktif; Stop langsung membatalkan penantian.
+function readDesign(signal) {
+  return new Promise(function (resolve, reject) {
+    reading = { request: ++requests, resolve: resolve };
+    signal.addEventListener('abort', function () { reject(new Error('Dihentikan.')); });
+    post({ type: 'attach', request: requests });
+  });
+}
+
+async function sendMessage(text) {
+  const chat = settings.chat, log = $('log'), context = selected, read = unread;
+  const message = { role: 'user', text: text };
+  chat.messages.push(message);
+  renderChat();
+  const answer = el('div', read ? 'Membaca desain…' : 'Claude sedang berpikir…', 'muted');
+  log.append(answer);
+  log.scrollTop = log.scrollHeight;
+  abort = new AbortController();
+  chatBusy(true);
+  let full = '', note = '', ended = false;
+
+  function handle(line) {
+    if (!line.trim()) return;
+    const event = JSON.parse(line);
+    if (event.session && context.total && !event.context) {
+      throw new Error('Program penghubung belum mendukung konteks desain. Klik dua kali install.command, lalu kirim lagi.');
+    }
+    if (event.session) chat.session = event.session;
+    if (event.reset) { chat.session = null; unread = !!selected.total; }
+    if (event.error) note = event.error;
+    if (event.done) ended = true;
+    if (event.text) {
+      const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+      full += event.text;
+      answer.className = 'claude';
+      render(answer, full);
+      if (follow) log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  unread = false; refreshContext();
+  try {
+    let design = [];
+    if (read) {
+      const result = await readDesign(abort.signal);
+      if (!result.items.length) throw new Error(result.note || 'Pilihan di kanvas sudah berubah. Kirim lagi.');
+      design = result.items;
+      message.attached = design.map(function (d) { return d.name; });
+      if (result.note) chat.messages.push({ role: 'muted', text: result.note });
+      renderChat();
+      answer.textContent = 'Claude sedang berpikir…';
+      log.append(answer);
+      log.scrollTop = log.scrollHeight;
+    }
+    const response = await call('/chat', {
+      session: chat.session, message: text, selection: context.names, attachments: design
+    }, abort.signal);
+    if (!response.ok) throw new Error((await response.json()).error || 'Permintaan gagal.');
+    const reader = response.body.getReader(), decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      lines.forEach(handle);
+    }
+    if (!ended && !note) note = 'Jawaban terputus. Silakan coba lagi.';
+  } catch (e) {
+    note = abort.signal.aborted ? 'Dihentikan.' : e.message;
+    abort.abort();
+  }
+  // Belum ada jawaban: anggap desain belum terbaca, jadi ikut lagi di pesan berikutnya.
+  if (read && note && !full.trim() && selected.key === context.key) unread = true;
+  refreshContext();
+  if (full.trim()) chat.messages.push({ role: 'claude', text: full.trim() });
+  if (note) chat.messages.push({ role: note === 'Dihentikan.' ? 'muted' : 'error', text: note });
+  chat.messages = chat.messages.slice(-MAX_MESSAGES);
+  abort = null;
+  chatBusy(false); renderChat(); save();
+}
+
+$('chat-form').onsubmit = function (event) {
+  event.preventDefault();
+  if (abort) return abort.abort();
+  const text = $('message').value.trim();
+  if (!text) return;
+  $('message').value = '';
+  sendMessage(text);
+};
+$('message').onkeydown = function (event) {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  if (!abort) $('chat-form').requestSubmit();
+};
+$('new').onclick = function () {
+  settings.chat = { session: null, messages: [] };
+  unread = !!selected.total; refreshContext();
+  save(); renderChat(); $('message').focus();
+};
+
+// ---- Pesan dari code.js ----
+window.onmessage = async function (event) {
+  const msg = event.data && event.data.pluginMessage;
+  if (!msg) return;
+  if (msg.type === 'settings') {
+    Object.keys(settings).forEach(function (key) {
+      if (msg.settings && msg.settings[key] !== undefined) settings[key] = msg.settings[key];
+    });
+    $('instruction').value = settings.instruction;
+    $('duplicate').checked = settings.duplicate;
+    renderChat(); showTab(); refresh();
+  } else if (msg.type === 'selection') {
+    selectionCount = msg.count; refresh();
+    if (msg.key !== selected.key) unread = !!msg.total;
+    selected = { key: msg.key, names: msg.names, total: msg.total };
+    refreshContext();
+  } else if (msg.type === 'attached') {
+    if (reading && reading.request === msg.request) { reading.resolve(msg); reading = null; }
+  } else if (msg.type === 'layers') {
+    if (!msg.items.length) return finish('Tidak ada teks di pilihan ini.', true);
+    try {
+      const results = await ask(msg.items, job.prompt);
+      status(job.duplicate ? 'Membuat duplikat…' : 'Mengganti teks…');
+      post({
+        type: 'apply', rootIds: msg.rootIds, duplicate: job.duplicate, label: 'Rewrite',
+        items: msg.items.map(function (t, i) { return { id: t.id, text: t.text, result: results[i] }; })
+      });
+    } catch (e) { finish(e.message, true); }
+  } else if (msg.type === 'done') {
+    let text = 'Selesai. ' + msg.changed + ' teks diganti.';
+    if (!job || !job.duplicate) text += ' Batalkan dengan Cmd+Z di kanvas.';
+    if (msg.failed.length) text += '\n' + msg.failed.length + ' teks tidak diganti:\n' +
+      msg.failed.slice(0, 10).map(function (f) { return '• ' + f.text + ' (' + f.reason + ')'; }).join('\n');
+    finish(text, msg.failed.length > 0);
+  } else if (msg.type === 'error') {
+    finish(msg.message, true);
+  }
+};
+post({ type: 'ready' });
+</script>
+</body>
+</html>
