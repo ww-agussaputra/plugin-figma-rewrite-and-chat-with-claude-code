@@ -153,7 +153,6 @@ windows/            semua file versi Windows
   uninstall.ps1       melepas penghubung
   plugin/             kode plugin Figma
   penghubung/         server lokal antara plugin dan Claude Code
-tests/              uji otomatis, dijalankan GitHub Actions saat file terkait berubah
 CHANGELOG.md        riwayat versi Mac dan Windows
 CLAUDE.md           aturan pengembangan dan penomoran versi
 ```

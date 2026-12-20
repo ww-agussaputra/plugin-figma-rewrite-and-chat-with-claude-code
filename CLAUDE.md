@@ -11,7 +11,7 @@ Plugin Figma dengan dua versi yang terpisah penuh: `mac/` dan `windows/`. Masing
 
 Jika pengguna meminta kedua versi sekaligus, tetap kerjakan berurutan dalam dua PR.
 
-File bersama (`README.md`, `CHANGELOG.md`, `tests/`) boleh diubah, tetapi hanya bagian yang terkait dengan versi yang sedang dikerjakan.
+File bersama (`README.md`, `CHANGELOG.md`) boleh diubah, tetapi hanya bagian yang terkait dengan versi yang sedang dikerjakan.
 
 ## Penomoran versi
 
@@ -27,7 +27,7 @@ Format `MAJOR.MINOR.PATCH`, ditulis di `mac/VERSION` atau `windows/VERSION`.
 - Satu PR menaikkan versi satu kali. Revisi di PR yang sama tidak menaikkannya lagi.
 - Nomor Mac dan Windows tidak harus sama. Perubahan yang diterapkan ke versi lain memakai nomor berikutnya milik versi itu.
 - Nomor yang sudah masuk `main` tidak dipakai ulang atau diubah.
-- Perubahan yang hanya menyentuh dokumentasi atau uji otomatis tidak menaikkan versi.
+- Perubahan yang hanya menyentuh dokumentasi tidak menaikkan versi.
 
 Setiap versi baru wajib punya satu baris di tabel yang sesuai di `CHANGELOG.md`, di paling atas, dengan deskripsi satu kalimat dari sudut pandang pengguna.
 
@@ -37,3 +37,7 @@ Setiap versi baru wajib punya satu baris di tabel yang sesuai di `CHANGELOG.md`,
 - Nama branch: `mac/<topik>` atau `windows/<topik>`.
 - Judul PR: `[Mac 1.1.0] Deskripsi singkat` atau `[Windows 1.0.1] Deskripsi singkat`.
 - Buka PR hanya setelah perubahan lolos uji.
+
+## Uji
+
+Folder `tests/` hanya disimpan di komputer pemilik repo dan tidak diunggah ke `main` atau PR. Jalankan `tests/jalankan.sh mac` atau `tests/jalankan.sh windows` untuk menguji commit saat ini di mesin GitHub; skrip itu memakai branch sementara dan menghapusnya sendiri.
