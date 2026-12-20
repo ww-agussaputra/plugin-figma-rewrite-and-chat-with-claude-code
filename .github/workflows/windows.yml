@@ -13,7 +13,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Siapkan Claude palsu
         run: |
           New-Item -ItemType Directory "$HOME\.local\bin" -Force | Out-Null
@@ -27,6 +27,7 @@ jobs:
           if ($out -notmatch 'belum login' -or $out -notmatch 'GAGAL') { throw 'Petunjuk login tidak muncul' }
           Remove-Item "$HOME\.local\bin\belum-login"
           Remove-Item "$HOME\claude-rewrite-chat" -Recurse
+          exit 0  # kode gagal dari pemasang memang diharapkan di sini
       - name: Pasang baru
         run: |
           $out = (Get-Content setup.ps1 -Raw | iex) *>&1 | Out-String
@@ -73,7 +74,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Pasang Claude Code asli
         run: irm https://claude.ai/install.ps1 | iex
       - name: Pemasang mengenali versi asli yang belum login
@@ -81,6 +82,7 @@ jobs:
           $out = powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 | Out-String
           $out
           if ($out -notmatch 'belum login') { throw 'Claude Code asli tidak dikenali' }
+          exit 0  # kode gagal dari pemasang memang diharapkan di sini
       - name: Server bisa menjalankan Claude Code asli
         run: |
           $pythonw = Join-Path (Split-Path (Get-Command python).Source) 'pythonw.exe'
