@@ -99,13 +99,13 @@ Jalankan lagi perintah pada langkah 2, lalu tutup dan buka ulang plugin di Figma
 Mac:
 
 ```bash
-zsh ~/claude-rewrite-chat/mac/uninstall.command && rm -rf ~/claude-rewrite-chat
+zsh ~/claude-rewrite-chat/uninstall.command && rm -rf ~/claude-rewrite-chat
 ```
 
 Windows:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "$HOME\claude-rewrite-chat\windows\uninstall.ps1"; Remove-Item "$HOME\claude-rewrite-chat" -Recurse -Force
+powershell -ExecutionPolicy Bypass -File "$HOME\claude-rewrite-chat\uninstall.ps1"; Remove-Item "$HOME\claude-rewrite-chat" -Recurse -Force
 ```
 
 Setelah itu, hapus plugin dari menu **Plugins → Development** di Figma.
@@ -135,19 +135,27 @@ Plugin Figma → penghubung di localhost:4747 → Claude Code → akun Claude An
 
 ## Pengembangan
 
+Versi Mac dan Windows terpisah penuh dan punya nomor versi sendiri. Lihat [CHANGELOG.md](CHANGELOG.md) untuk riwayatnya dan [CLAUDE.md](CLAUDE.md) untuk aturannya.
+
 ```
-mac/                khusus Mac
+mac/                semua file versi Mac
+  VERSION             nomor versi Mac
   setup.sh            mengunduh dan memasang dari GitHub
   install.command     memasang penghubung dari folder ini
   uninstall.command   melepas penghubung
   start.command       menjalankan penghubung di Terminal untuk melihat log
-windows/            khusus Windows
+  plugin/             kode plugin Figma
+  penghubung/         server lokal antara plugin dan Claude Code
+windows/            semua file versi Windows
+  VERSION             nomor versi Windows
   setup.ps1           mengunduh dan memasang dari GitHub
   install.ps1         memasang penghubung dari folder ini
   uninstall.ps1       melepas penghubung
-plugin/             kode plugin Figma, dipakai bersama
-penghubung/         server lokal antara plugin dan Claude Code, dipakai bersama
-tests/              uji otomatis, dijalankan GitHub Actions di setiap push
+  plugin/             kode plugin Figma
+  penghubung/         server lokal antara plugin dan Claude Code
+tests/              uji otomatis, dijalankan GitHub Actions saat file terkait berubah
+CHANGELOG.md        riwayat versi Mac dan Windows
+CLAUDE.md           aturan pengembangan dan penomoran versi
 ```
 
 ```bash
@@ -158,6 +166,6 @@ cd plugin-figma-rewrite-and-chat-with-claude-code
 
 Di Windows, ganti baris terakhir dengan `powershell -ExecutionPolicy Bypass -File windows\install.ps1`.
 
-Setelah mengubah `penghubung/server.py`, jalankan pemasang itu lagi. Perubahan di `plugin/` cukup dimuat dengan membuka ulang plugin.
+Setelah mengubah `server.py`, jalankan pemasang itu lagi. Perubahan di folder `plugin/` cukup dimuat dengan membuka ulang plugin.
 
-Untuk melihat log di Mac, jalankan `./mac/uninstall.command`, lalu `./mac/start.command`. Modelnya bisa diganti di mode ini, misalnya `LOCALIZATION_MODEL=opus ./mac/start.command`. Di Windows, jalankan `windows\uninstall.ps1`, lalu `python penghubung\server.py`.
+Untuk melihat log di Mac, jalankan `./mac/uninstall.command`, lalu `./mac/start.command`. Modelnya bisa diganti di mode ini, misalnya `LOCALIZATION_MODEL=opus ./mac/start.command`. Di Windows, jalankan `windows\uninstall.ps1`, lalu `python windows\penghubung\server.py`.

@@ -1,5 +1,7 @@
 name: Uji Mac
-on: push
+on:
+  push:
+    paths: ['mac/**', 'tests/**', '.github/workflows/mac.yml']
 permissions:
   contents: read
 env:
@@ -14,7 +16,7 @@ jobs:
       - name: Siapkan Claude palsu
         run: mkdir -p ~/.local/bin && cp tests/claude-palsu.sh ~/.local/bin/claude
       - name: Pasang baru
-        run: bash < mac/setup.sh | tee hasil.txt && grep -q 'Satu langkah lagi' hasil.txt
+        run: bash < mac/setup.sh | tee hasil.txt && grep -q 'Satu langkah lagi' hasil.txt && grep -qE 'Mac versi [0-9]+\.[0-9]+\.[0-9]+' hasil.txt
       - name: Rewrite dan chat
         run: python3 tests/minta.py /rewrite UTUH && python3 tests/minta.py /chat UTUH
       - name: Perbarui
@@ -25,7 +27,7 @@ jobs:
           python3 tests/minta.py /rewrite UTUH
       - name: Lepas
         run: |
-          zsh ~/claude-rewrite-chat/mac/uninstall.command
+          zsh ~/claude-rewrite-chat/uninstall.command
           test ! -e ~/Library/LaunchAgents/local.figma-localization.plist
           ! curl -s -m 3 http://localhost:4747
 

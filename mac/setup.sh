@@ -30,16 +30,16 @@ main() {
   curl -fsSL "$URL" -o "$TMP/plugin.tar.gz" || gagal "Tidak bisa mengunduh dari GitHub. Periksa koneksi internet."
   mkdir "$TMP/baru"
   tar -xzf "$TMP/plugin.tar.gz" -C "$TMP/baru" --strip-components 1 || gagal "File unduhan rusak. Coba lagi."
-  grep -qs "$PLUGIN_ID" "$TMP/baru/plugin/manifest.json" || gagal "Isi unduhan tidak lengkap. Coba lagi."
+  grep -qs "$PLUGIN_ID" "$TMP/baru/mac/plugin/manifest.json" || gagal "Isi unduhan tidak lengkap. Coba lagi."
 
   mkdir -p "$(dirname "$DEST")"
   [[ -z "$update" ]] || mv "$DEST" "$TMP/lama"
-  if ! mv "$TMP/baru" "$DEST"; then
+  if ! mv "$TMP/baru/mac" "$DEST"; then
     [[ -z "$update" ]] || mv "$TMP/lama" "$DEST"
     gagal "Tidak bisa menulis ke $DEST."
   fi
 
-  if ! /bin/zsh "$DEST/mac/install.command" </dev/null; then
+  if ! /bin/zsh "$DEST/install.command" </dev/null; then
     echo
     echo "Setelah dibereskan, jalankan perintah pemasangan yang sama sekali lagi."
     exit 1

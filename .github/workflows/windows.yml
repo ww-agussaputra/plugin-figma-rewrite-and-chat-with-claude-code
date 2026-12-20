@@ -1,5 +1,7 @@
 name: Uji Windows
-on: push
+on:
+  push:
+    paths: ['windows/**', 'tests/**', '.github/workflows/windows.yml']
 permissions:
   contents: read
 defaults:
@@ -32,7 +34,7 @@ jobs:
         run: |
           $out = (Get-Content windows\setup.ps1 -Raw | iex) *>&1 | Out-String
           $out
-          if ($out -notmatch 'Terpasang\. ' -or $out -notmatch 'Satu langkah lagi' -or $out -match 'GAGAL') { throw 'Pemasangan gagal' }
+          if ($out -notmatch 'Terpasang \(Windows versi \d+\.\d+\.\d+\)' -or $out -notmatch 'Satu langkah lagi' -or $out -match 'GAGAL') { throw 'Pemasangan gagal' }
       - name: Rewrite dan chat
         run: |
           python tests\minta.py /rewrite 'UTUH \u2713'; if ($LASTEXITCODE) { exit 1 }
@@ -65,7 +67,7 @@ jobs:
           if ($out -notmatch 'bukan folder plugin' -or -not (Test-Path C:\lain\penting.txt)) { throw 'Folder lain tersentuh' }
       - name: Lepas
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\claude-rewrite-chat\windows\uninstall.ps1"
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\claude-rewrite-chat\uninstall.ps1"
           if (Get-Process pythonw -ErrorAction SilentlyContinue) { throw 'Penghubung masih menyala' }
           if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').ClaudeRewriteChat) { throw 'Autostart tertinggal' }
           if (Test-Path "$env:LOCALAPPDATA\claude-rewrite-chat\server.py") { throw 'server.py tertinggal' }
@@ -86,7 +88,7 @@ jobs:
       - name: Server bisa menjalankan Claude Code asli
         run: |
           $pythonw = Join-Path (Split-Path (Get-Command python).Source) 'pythonw.exe'
-          Start-Process $pythonw "penghubung\server.py --claude `"$HOME\.local\bin\claude.exe`""
+          Start-Process $pythonw "windows\penghubung\server.py --claude `"$HOME\.local\bin\claude.exe`""
           Start-Sleep 3
           python tests\minta.py /rewrite 'Not logged in'; if ($LASTEXITCODE) { exit 1 }
           python tests\minta.py /chat 'Not logged in'; if ($LASTEXITCODE) { exit 1 }

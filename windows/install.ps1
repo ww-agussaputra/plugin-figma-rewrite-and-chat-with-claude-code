@@ -62,7 +62,7 @@ for ($i = 0; $i -lt 10; $i++) {
 if ($busy) { Stop-Install "Port $port masih dipakai program lain. Tutup program itu, lalu jalankan ini lagi." }
 
 New-Item -ItemType Directory -Path $app -Force | Out-Null
-Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'penghubung\server.py') -Destination $server -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'penghubung\server.py') -Destination $server -Force
 $arguments = "`"$server`" --claude `"$claude`""
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (-not (Test-Path $runKey)) { New-Item -Path $runKey | Out-Null }
@@ -75,7 +75,8 @@ for ($i = 0; $i -lt 20; $i++) {
     $reply = Invoke-WebRequest -UseBasicParsing -Method Options -TimeoutSec 5 `
       -Uri "http://localhost:$port/rewrite" -Headers @{ Origin = 'null' }
     if ($reply.StatusCode -eq 204) {
-      Write-Host 'Terpasang. Penghubung menyala otomatis di latar belakang setiap kali Anda login ke Windows.'
+      $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION') -Raw).Trim()
+      Write-Host "Terpasang (Windows versi $version). Penghubung menyala otomatis di latar belakang setiap kali Anda login ke Windows."
       exit 0
     }
   } catch { }

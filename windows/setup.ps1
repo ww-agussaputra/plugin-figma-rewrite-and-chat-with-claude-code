@@ -33,7 +33,7 @@
     try { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile "$tmp\plugin.zip" }
     catch { throw 'Tidak bisa mengunduh dari GitHub. Periksa koneksi internet.' }
     Expand-Archive -LiteralPath "$tmp\plugin.zip" -DestinationPath "$tmp\isi"
-    $new = @(Get-ChildItem -LiteralPath "$tmp\isi" -Directory)[0].FullName
+    $new = Join-Path @(Get-ChildItem -LiteralPath "$tmp\isi" -Directory)[0].FullName 'windows'
     if (-not (Test-Plugin $new)) { throw 'Isi unduhan tidak lengkap. Coba lagi.' }
 
     if ($update) {
@@ -48,7 +48,7 @@
       throw "Tidak bisa menulis ke $dest."
     }
 
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dest 'windows\install.ps1')
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dest 'install.ps1')
     if ($LASTEXITCODE -ne 0) { throw 'Setelah dibereskan, jalankan perintah pemasangan yang sama sekali lagi.' }
 
     $manifest = Join-Path $dest 'plugin\manifest.json'
