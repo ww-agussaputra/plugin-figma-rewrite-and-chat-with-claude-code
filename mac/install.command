@@ -70,7 +70,7 @@ launchctl bootstrap "gui/$UID" "$PLIST"
 
 code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: null' "http://localhost:$PORT/rewrite" || true)
 if [[ $code == 204 ]]; then
-  echo "Terpasang. Penghubung sekarang menyala otomatis saat plugin dipakai. Jendela ini boleh ditutup."
+  echo "Terpasang (Mac versi $(<"$SRC/VERSION")). Penghubung sekarang menyala otomatis saat plugin dipakai. Jendela ini boleh ditutup."
 else
   echo "Terpasang, tetapi penghubung belum menjawab (kode: $code)."
   exit 1

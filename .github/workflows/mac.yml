@@ -1,0 +1,45 @@
+name: Uji Mac
+on:
+  push:
+    paths: ['mac/**', 'tests/**', '.github/workflows/mac.yml']
+permissions:
+  contents: read
+env:
+  REWRITE_CHAT_URL: https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}
+
+jobs:
+  pemasangan:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Siapkan Claude palsu
+        run: mkdir -p ~/.local/bin && cp tests/claude-palsu.sh ~/.local/bin/claude
+      - name: Pasang baru
+        run: bash < mac/setup.sh | tee hasil.txt && grep -q 'Satu langkah lagi' hasil.txt && grep -qE 'Mac versi [0-9]+\.[0-9]+\.[0-9]+' hasil.txt
+      - name: Rewrite dan chat
+        run: python3 tests/minta.py /rewrite UTUH && python3 tests/minta.py /chat UTUH
+      - name: Perbarui
+        run: |
+          touch ~/claude-rewrite-chat/usang
+          bash < mac/setup.sh | tee hasil.txt && grep -q 'Plugin diperbarui' hasil.txt
+          test ! -e ~/claude-rewrite-chat/usang
+          python3 tests/minta.py /rewrite UTUH
+      - name: Lepas
+        run: |
+          zsh ~/claude-rewrite-chat/uninstall.command
+          test ! -e ~/Library/LaunchAgents/local.figma-localization.plist
+          ! curl -s -m 3 http://localhost:4747
+
+  # Terpisah, karena macOS menahan port sekitar 30 detik setelah penghubung otomatis dilepas.
+  manual:
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Jalankan manual dengan start.command
+        run: |
+          mkdir -p ~/.local/bin && cp tests/claude-palsu.sh ~/.local/bin/claude
+          ./mac/start.command &
+          for i in {1..60}; do nc -z 127.0.0.1 4747 && break; sleep 0.5; done
+          python3 tests/minta.py /rewrite UTUH && python3 tests/minta.py /chat UTUH
