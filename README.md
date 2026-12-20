@@ -45,10 +45,18 @@ Windows:
 irm https://claude.ai/install.ps1 | iex
 ```
 
-Buka jendela baru, lalu login:
+Buka jendela baru, lalu login.
+
+Mac:
 
 ```bash
 claude auth login
+```
+
+Windows:
+
+```powershell
+& "$HOME\.local\bin\claude.exe" auth login
 ```
 
 **2. Pasang plugin.**
