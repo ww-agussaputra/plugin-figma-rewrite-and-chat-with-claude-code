@@ -1,0 +1,35 @@
+name: Uji Mac
+on: push
+permissions:
+  contents: read
+env:
+  REWRITE_CHAT_URL: https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}
+
+jobs:
+  pemasangan:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Siapkan Claude palsu
+        run: mkdir -p ~/.local/bin && cp tests/claude-palsu.sh ~/.local/bin/claude
+      - name: Pasang baru
+        run: bash < mac/setup.sh | tee hasil.txt && grep -q 'Satu langkah lagi' hasil.txt
+      - name: Rewrite dan chat
+        run: python3 tests/minta.py /rewrite UTUH && python3 tests/minta.py /chat UTUH
+      - name: Perbarui
+        run: |
+          touch ~/claude-rewrite-chat/usang
+          bash < mac/setup.sh | tee hasil.txt && grep -q 'Plugin diperbarui' hasil.txt
+          test ! -e ~/claude-rewrite-chat/usang
+          python3 tests/minta.py /rewrite UTUH
+      - name: Lepas
+        run: |
+          zsh ~/claude-rewrite-chat/mac/uninstall.command
+          test ! -e ~/Library/LaunchAgents/local.figma-localization.plist
+          ! curl -s -m 3 http://localhost:4747
+      - name: Jalankan manual dengan start.command
+        run: |
+          PATH="$HOME/.local/bin:$PATH" ~/claude-rewrite-chat/mac/start.command &
+          sleep 2
+          python3 tests/minta.py /rewrite UTUH

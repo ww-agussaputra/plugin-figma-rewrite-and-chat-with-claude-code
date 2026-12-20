@@ -43,7 +43,7 @@ if lsof -nP -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; then
 fi
 
 mkdir -p "$APP" "$HOME/Library/LaunchAgents"
-cp "$SRC/penghubung/server.py" "$APP/server.py"
+cp "$SRC/../penghubung/server.py" "$APP/server.py"
 cat > "$PLIST" <<PLIST_END
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

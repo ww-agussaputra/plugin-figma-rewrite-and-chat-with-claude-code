@@ -1,5 +1,5 @@
 # Pasang atau perbarui plugin di Windows langsung dari GitHub, lewat PowerShell:
-#   irm https://raw.githubusercontent.com/ww-agussaputra/plugin-figma-rewrite-and-chat-with-claude-code/main/setup.ps1 | iex
+#   irm https://raw.githubusercontent.com/ww-agussaputra/plugin-figma-rewrite-and-chat-with-claude-code/main/windows/setup.ps1 | iex
 # Folder tujuan bisa diganti lewat $env:REWRITE_CHAT_DIR.
 & {
   $ErrorActionPreference = 'Stop'
@@ -20,7 +20,7 @@
     $update = Test-Path -LiteralPath $dest
     if ($update) {
       if (Test-Path -LiteralPath (Join-Path $dest '.git')) {
-        throw "$dest adalah repo Git. Perbarui dengan git pull, lalu jalankan install.ps1."
+        throw "$dest adalah repo Git. Perbarui dengan git pull, lalu jalankan windows\install.ps1."
       }
       if (-not (Test-Plugin $dest)) {
         throw "$dest sudah ada dan bukan folder plugin ini. Pindahkan dulu, atau pilih folder lain lewat REWRITE_CHAT_DIR."
@@ -48,7 +48,7 @@
       throw "Tidak bisa menulis ke $dest."
     }
 
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dest 'install.ps1')
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dest 'windows\install.ps1')
     if ($LASTEXITCODE -ne 0) { throw 'Setelah dibereskan, jalankan perintah pemasangan yang sama sekali lagi.' }
 
     $manifest = Join-Path $dest 'plugin\manifest.json'

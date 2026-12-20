@@ -64,16 +64,16 @@ Windows:
 Mac:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ww-agussaputra/plugin-figma-rewrite-and-chat-with-claude-code/main/setup.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ww-agussaputra/plugin-figma-rewrite-and-chat-with-claude-code/main/mac/setup.sh | bash
 ```
 
 Windows:
 
 ```powershell
-irm https://raw.githubusercontent.com/ww-agussaputra/plugin-figma-rewrite-and-chat-with-claude-code/main/setup.ps1 | iex
+irm https://raw.githubusercontent.com/ww-agussaputra/plugin-figma-rewrite-and-chat-with-claude-code/main/windows/setup.ps1 | iex
 ```
 
-Perintah ini mengunduh plugin ke folder `claude-rewrite-chat` di folder pengguna Anda dan memasang program penghubung. Anda bisa membaca [setup.sh](setup.sh) atau [setup.ps1](setup.ps1) dulu sebelum menjalankannya.
+Perintah ini mengunduh plugin ke folder `claude-rewrite-chat` di folder pengguna Anda dan memasang program penghubung. Anda bisa membaca [mac/setup.sh](mac/setup.sh) atau [windows/setup.ps1](windows/setup.ps1) dulu sebelum menjalankannya.
 
 **3. Impor ke Figma.** Langkah ini cukup sekali dan hanya bisa dilakukan dari aplikasi Figma. Buka sebuah file desain, pilih **Plugins → Development → Import plugin from manifest…**, lalu pilih `manifest.json` yang ditampilkan di Finder atau File Explorer.
 
@@ -99,13 +99,13 @@ Jalankan lagi perintah pada langkah 2, lalu tutup dan buka ulang plugin di Figma
 Mac:
 
 ```bash
-zsh ~/claude-rewrite-chat/uninstall.command && rm -rf ~/claude-rewrite-chat
+zsh ~/claude-rewrite-chat/mac/uninstall.command && rm -rf ~/claude-rewrite-chat
 ```
 
 Windows:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "$HOME\claude-rewrite-chat\uninstall.ps1"; Remove-Item "$HOME\claude-rewrite-chat" -Recurse -Force
+powershell -ExecutionPolicy Bypass -File "$HOME\claude-rewrite-chat\windows\uninstall.ps1"; Remove-Item "$HOME\claude-rewrite-chat" -Recurse -Force
 ```
 
 Setelah itu, hapus plugin dari menu **Plugins → Development** di Figma.
@@ -136,22 +136,28 @@ Plugin Figma → penghubung di localhost:4747 → Claude Code → akun Claude An
 ## Pengembangan
 
 ```
-setup.sh            mengunduh dan memasang dari GitHub (Windows: setup.ps1)
-install.command     memasang penghubung dari folder ini (Windows: install.ps1)
-uninstall.command   melepas penghubung (Windows: uninstall.ps1)
-plugin/             kode plugin Figma (code.js, ui.html, manifest.json)
-penghubung/         server lokal antara plugin dan Claude Code
-tests/              uji otomatis Windows, dijalankan GitHub Actions di setiap push
+mac/                khusus Mac
+  setup.sh            mengunduh dan memasang dari GitHub
+  install.command     memasang penghubung dari folder ini
+  uninstall.command   melepas penghubung
+  start.command       menjalankan penghubung di Terminal untuk melihat log
+windows/            khusus Windows
+  setup.ps1           mengunduh dan memasang dari GitHub
+  install.ps1         memasang penghubung dari folder ini
+  uninstall.ps1       melepas penghubung
+plugin/             kode plugin Figma, dipakai bersama
+penghubung/         server lokal antara plugin dan Claude Code, dipakai bersama
+tests/              uji otomatis, dijalankan GitHub Actions di setiap push
 ```
 
 ```bash
 git clone https://github.com/ww-agussaputra/plugin-figma-rewrite-and-chat-with-claude-code.git
 cd plugin-figma-rewrite-and-chat-with-claude-code
-./install.command
+./mac/install.command
 ```
 
-Di Windows, ganti baris terakhir dengan `powershell -ExecutionPolicy Bypass -File install.ps1`.
+Di Windows, ganti baris terakhir dengan `powershell -ExecutionPolicy Bypass -File windows\install.ps1`.
 
 Setelah mengubah `penghubung/server.py`, jalankan pemasang itu lagi. Perubahan di `plugin/` cukup dimuat dengan membuka ulang plugin.
 
-Untuk melihat log di Mac, jalankan `./uninstall.command`, lalu `./penghubung/start.command`. Modelnya bisa diganti di mode ini, misalnya `LOCALIZATION_MODEL=opus ./penghubung/start.command`. Di Windows, jalankan `uninstall.ps1`, lalu `python penghubung\server.py`.
+Untuk melihat log di Mac, jalankan `./mac/uninstall.command`, lalu `./mac/start.command`. Modelnya bisa diganti di mode ini, misalnya `LOCALIZATION_MODEL=opus ./mac/start.command`. Di Windows, jalankan `windows\uninstall.ps1`, lalu `python penghubung\server.py`.

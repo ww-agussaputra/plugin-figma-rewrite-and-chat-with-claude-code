@@ -22,7 +22,7 @@ jobs:
       - name: Belum login ditolak dengan petunjuk
         run: |
           New-Item "$HOME\.local\bin\belum-login" | Out-Null
-          $out = (Get-Content setup.ps1 -Raw | iex) *>&1 | Out-String
+          $out = (Get-Content windows\setup.ps1 -Raw | iex) *>&1 | Out-String
           $out
           if ($out -notmatch 'belum login' -or $out -notmatch 'GAGAL') { throw 'Petunjuk login tidak muncul' }
           Remove-Item "$HOME\.local\bin\belum-login"
@@ -30,7 +30,7 @@ jobs:
           exit 0  # kode gagal dari pemasang memang diharapkan di sini
       - name: Pasang baru
         run: |
-          $out = (Get-Content setup.ps1 -Raw | iex) *>&1 | Out-String
+          $out = (Get-Content windows\setup.ps1 -Raw | iex) *>&1 | Out-String
           $out
           if ($out -notmatch 'Terpasang\. ' -or $out -notmatch 'Satu langkah lagi' -or $out -match 'GAGAL') { throw 'Pemasangan gagal' }
       - name: Rewrite dan chat
@@ -40,7 +40,7 @@ jobs:
       - name: Perbarui saat penghubung menyala
         run: |
           New-Item "$HOME\claude-rewrite-chat\usang" | Out-Null
-          $out = (Get-Content setup.ps1 -Raw | iex) *>&1 | Out-String
+          $out = (Get-Content windows\setup.ps1 -Raw | iex) *>&1 | Out-String
           $out
           if ($out -notmatch 'Plugin diperbarui') { throw 'Pembaruan gagal' }
           if (Test-Path "$HOME\claude-rewrite-chat\usang") { throw 'File lama tertinggal' }
@@ -60,12 +60,12 @@ jobs:
           New-Item -ItemType Directory C:\lain | Out-Null
           Set-Content C:\lain\penting.txt x
           $env:REWRITE_CHAT_DIR = 'C:\lain'
-          $out = (Get-Content setup.ps1 -Raw | iex) *>&1 | Out-String
+          $out = (Get-Content windows\setup.ps1 -Raw | iex) *>&1 | Out-String
           $out
           if ($out -notmatch 'bukan folder plugin' -or -not (Test-Path C:\lain\penting.txt)) { throw 'Folder lain tersentuh' }
       - name: Lepas
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\claude-rewrite-chat\uninstall.ps1"
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\claude-rewrite-chat\windows\uninstall.ps1"
           if (Get-Process pythonw -ErrorAction SilentlyContinue) { throw 'Penghubung masih menyala' }
           if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').ClaudeRewriteChat) { throw 'Autostart tertinggal' }
           if (Test-Path "$env:LOCALAPPDATA\claude-rewrite-chat\server.py") { throw 'server.py tertinggal' }
@@ -79,7 +79,7 @@ jobs:
         run: irm https://claude.ai/install.ps1 | iex
       - name: Pemasang mengenali versi asli yang belum login
         run: |
-          $out = powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 | Out-String
+          $out = powershell -NoProfile -ExecutionPolicy Bypass -File windows\install.ps1 | Out-String
           $out
           if ($out -notmatch 'belum login') { throw 'Claude Code asli tidak dikenali' }
           exit 0  # kode gagal dari pemasang memang diharapkan di sini
