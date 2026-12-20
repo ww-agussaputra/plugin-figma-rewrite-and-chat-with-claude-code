@@ -31,5 +31,5 @@ jobs:
       - name: Jalankan manual dengan start.command
         run: |
           PATH="$HOME/.local/bin:$PATH" ~/claude-rewrite-chat/mac/start.command &
-          sleep 2
+          for i in {1..60}; do nc -z 127.0.0.1 4747 && echo "menyala setelah percobaan ke-$i" && break; sleep 0.5; done
           python3 tests/minta.py /rewrite UTUH
