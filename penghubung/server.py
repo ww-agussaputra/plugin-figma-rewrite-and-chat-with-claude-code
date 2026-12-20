@@ -329,7 +329,8 @@ if __name__ == "__main__":
     try:
         server = Server(("127.0.0.1", PORT), Handler)
     except OSError:
-        raise SystemExit(f"Port {PORT} sedang dipakai. Mungkin program penghubung sudah menyala.")
+        raise SystemExit(f"Port {PORT} sedang dipakai. Mungkin program penghubung sudah menyala. "
+                         "Jika baru dilepas, tunggu sekitar 30 detik lalu coba lagi.")
     print(f"Penghubung menyala di localhost:{PORT} (model: {MODEL}).")
     print("Biarkan jendela ini terbuka. Tekan Control+C untuk berhenti.", flush=True)
     try:
